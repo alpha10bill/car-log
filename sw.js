@@ -2,7 +2,7 @@
 // - 같은 출처 파일: 네트워크 우선(최신 반영) + 오프라인이면 캐시
 // - Pretendard 폰트(cdn.jsdelivr.net): 캐시 우선(오프라인에서도 같은 서체)
 // - GitHub API 등 그 밖의 요청은 건드리지 않는다
-const VERSION = 'carlog-v1.2.1';
+const VERSION = 'carlog-v1.3.0';
 const FONTS = 'carlog-fonts-v1';
 const FONT_CSS = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];

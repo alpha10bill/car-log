@@ -82,11 +82,17 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px var(--accS)}button:
 .fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .lg{display:flex;gap:14px;font-size:13px;color:var(--mut);flex-wrap:wrap;padding:12px 14px 0}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 12px;border-top:1px solid var(--line);text-align:left}th{font-weight:500;color:var(--mut);border-top:0}td.r,th.r{text-align:right;white-space:nowrap}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto}.masked{-webkit-text-security:disc;text-security:disc}
 .ivt td:first-child{min-width:8em}.ivt input{min-height:38px;padding:6px 8px;margin:0;width:90px;text-align:right}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--inv);padding:11px 16px;border-radius:8px;font-size:14px;font-weight:500;display:none;gap:14px;align-items:center;max-width:92vw}
-.toast.on{display:flex}.toast button{background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--inv);padding:11px 16px;border-radius:8px;font-size:14px;font-weight:500;display:none;gap:14px;align-items:center;width:max-content;max-width:min(92vw,520px)}
+.toast.on{display:flex}.toast span{flex:1 1 auto}.toast button{flex:none;white-space:nowrap;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
 .pad{padding:16px}
+.carc{margin-bottom:6px}.carh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.plate{display:inline-block;border:1.5px solid var(--ink);border-radius:6px;padding:3px 12px;font-size:20px;font-weight:700;letter-spacing:.04em;font-feature-settings:"tnum"}
+.btn.sm{min-height:38px;padding:7px 12px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.due{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:13px 14px;border-top:1px solid var(--line);align-items:center}.due:first-child{border-top:0}
+.due .t{font-weight:600}.due .btn{grid-column:1/-1;justify-self:start}
+.dd{font-weight:700;font-size:14px;white-space:nowrap;font-feature-settings:"tnum"}.dd.hot{background:var(--acc);padding:2px 9px;border-radius:4px}
 ol.steps{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.75}
 a{color:var(--ink);text-underline-offset:3px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2n){padding-left:14px;border-left:1px solid var(--line)}table{font-size:13px}th,td{padding:8px}}
@@ -167,7 +173,7 @@ const normRec=r=>{const o={...r};for(const f of['cost','odo','liters','price'])i
 const iname=k=>(ITEMS.find(i=>i[0]===k)||[,k])[1];
 
 /* ---------- 상태·로컬 저장 ---------- */
-const DEF={name:'BMW 520d (F10) 2015',buyDate:null,buyOdo:null,buyPrice:null,iv:{},base:{}};
+const DEF={name:'BMW 520d (F10) 2015',buyDate:null,buyOdo:null,buyPrice:null,iv:{},base:{},plate:'',insCo:'',insEnd:null,insFee:null,insTel:'',inspEnd:null,taxAlert:true};
 const LS='carlog.data.v1',LSY='carlog.sync.v1';
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -247,16 +253,35 @@ function mRow(m){
   else{const p=[];if(m.rk!=null)p.push(km(m.rk)+' 남음');if(m.rd!=null)p.push(m.rd>=60?Math.round(m.rd/30.44)+'개월':m.rd+'일');st=p.join(' · ')}
   sub.push(`주기 ${m.I.km?km(m.I.km):''}${m.I.km&&m.I.mo?' / ':''}${m.I.mo?m.I.mo+'개월':''}`);
   if(m.unk)sub.push('구매 직후 점검·교체 권장');
-  else{sub.push(`마지막 ${[m.last.date,m.last.odo!=null?km(m.last.odo):''].filter(Boolean).join(' · ')}${m.last.src==='base'?' (설정값)':''}`);if(m.cls==='over'){if(m.rk!=null&&m.rk<0)sub.push(km(-m.rk)+' 초과');if(m.rd!=null&&m.rd<0)sub.push((-m.rd>=60?Math.round(-m.rd/30.44)+'개월':-m.rd+'일')+' 지남')}}
+  else{sub.push(`마지막 ${[m.last.date,m.last.odo!=null?km(m.last.odo):''].filter(Boolean).join(' · ')}${m.last.src==='base'?' (설정값)':''}`);if(m.cls==='over'){if(m.rk!=null&&m.rk<0)sub.push(km(-m.rk)+' 초과');if(m.rd!=null&&m.rd<0)sub.push((-m.rd>=60?Math.round(-m.rd/30.44)+'개월':-m.rd+'일')+' 지남');if(m.rd===0)sub.push('오늘까지')}}
   const w=m.cls==='unk'?0:Math.min(100,Math.max(0,m.ratio*100));
   return`<div class="mt ${m.cls}" data-k="${m.k}" tabindex="0" role="button"><div class="t">${esc(n)}</div><div class="st">${esc(st)}</div><div class="bar"><i style="width:${w.toFixed(1)}%"></i></div><div class="note" style="grid-column:1/-1">${esc(sub.join(' · '))}</div></div>`;
 }
 const allM=()=>ITEMS.filter(i=>{const I=iv(i[0]);return I.km||I.mo}).map(i=>mstat(i[0]));
 const order={over:0,soon:1,unk:2,ok:3};
+const telOk=t=>String(t||'').replace(/[^\d+-]/g,'');
+const dday=d=>d===0?'D-day':d>0?'D-'+d:(-d)+'일 지남';
+function dues(){
+  const c=S.cfg,t=today(),L=[];
+  if(c.insEnd){const d=days(t,c.insEnd);if(d<=30)L.push({k:'ins',name:'자동차 보험 만기',d,sub:`${c.insEnd}${c.insCo?' · '+c.insCo:''}`,act:'갱신 기록하기'})}
+  if(c.inspEnd){const d=days(t,c.inspEnd);if(d<=60)L.push({k:'insp',name:'자동차 정기검사',d,sub:`유효기간 ${c.inspEnd}까지`,act:'검사 완료 기록하기'})}
+  if(c.taxAlert!==false&&new Date().getMonth()===0)L.push({k:'tax',name:'자동차세 연납 신청 기간',d:null,sub:'1월에 위택스나 구청에서 연납 신청하면 할인 폭이 가장 커요',act:'납부 기록하기'});
+  return L.sort((a,b)=>(a.d??99)-(b.d??99));
+}
+function dueRow(x){const hot=x.d!=null&&x.d<=7;return`<div class="due"><div><div class="t">${esc(x.name)}</div><div class="note">${esc(x.sub)}</div></div><div class="dd${hot?' hot':''}">${x.d==null?'1월':esc(dday(x.d))}</div><button class="btn sm" type="button" data-act="${x.k}">${esc(x.act)}</button></div>`}
+function carCard(){
+  const c=S.cfg;if(!c.plate&&!c.insCo&&!c.insEnd)return`<div class="card pad carc"><div class="note">설정 → <b>내 차 정보</b>에 차량 번호와 보험 만기일을 넣으면 여기에 보이고, 만기 30일 전부터 알려줘요.</div></div>`;
+  const t=today(),bits=[];
+  if(c.insCo||c.insEnd)bits.push(`${c.insCo||'보험'}${c.insEnd?' · 만기 '+c.insEnd+' ('+dday(days(t,c.insEnd))+')':''}`);
+  if(c.inspEnd)bits.push(`검사 ${c.inspEnd}까지 (${dday(days(t,c.inspEnd))})`);
+  const tel=telOk(c.insTel);
+  return`<div class="card pad carc"><div class="carh">${c.plate?`<span class="plate">${esc(c.plate)}</span>`:''}${tel?`<a class="btn sm" href="tel:${esc(tel)}">긴급출동 ${esc(c.insTel)}</a>`:''}</div>${bits.map(b=>`<div class="note">${esc(b)}</div>`).join('')}</div>`;
+}
 function vHome(){
   const ms=allM().sort((a,b)=>order[a.cls]-order[b.cls]||b.ratio-a.ratio);
   const urgent=ms.filter(m=>m.cls!=='ok').slice(0,6),L=list().slice(0,6);
-  return`<h2>챙길 정비</h2><div class="card">${urgent.length?urgent.map(mRow).join(''):`<div class="empty">당장 교체할 소모품이 없어요.</div>`}</div>
+  const D=dues();
+  return`${carCard()}${D.length?`<h2>챙길 일정</h2><div class="card">${D.map(dueRow).join('')}</div>`:''}<h2>챙길 정비</h2><div class="card">${urgent.length?urgent.map(mRow).join(''):`<div class="empty">당장 교체할 소모품이 없어요.</div>`}</div>
   ${urgent.some(m=>m.cls==='unk')?'<p class="note">이력 미상 항목은 설정 → 소모품 주기에서 마지막 교체 시점을 넣거나, 교체 후 정비 기록을 남기면 계산이 시작돼요.</p>':''}
   <h2>최근 기록</h2><div class="card">${L.length?L.map(recRow).join(''):`<div class="empty">아직 기록이 없어요. 오른쪽 아래 <b>+ 기록</b>으로 첫 주유나 정비를 남겨보세요.</div>`}</div>`;
 }
@@ -295,15 +320,22 @@ function vSet(){
   <div class="g2"><label class="f">구매일<input type="date" id="sDate" value="${esc(c.buyDate||'')}"></label><label class="f">구매 시 주행거리 (km)<input type="number" inputmode="numeric" id="sOdo" value="${esc(c.buyOdo??'')}" placeholder="예: 79500"></label></div>
   <label class="f">구매 가격 (원, 선택)<input type="number" inputmode="numeric" id="sPrice" value="${esc(c.buyPrice??'')}"></label>
   <div class="row"><button class="btn p" id="sSave" type="button">차량 정보 저장</button></div></div>
+  <h2>내 차 정보</h2><div class="card pad">
+  <div class="g2"><label class="f">차량 번호<input id="cPlate" value="${esc(c.plate||'')}" placeholder="예: 12가 3456" autocomplete="off"></label><label class="f">보험사<input id="cIns" value="${esc(c.insCo||'')}" placeholder="예: OO화재" autocomplete="off"></label></div>
+  <div class="g2"><label class="f">보험 만기일<input type="date" id="cInsEnd" value="${esc(c.insEnd||'')}"></label><label class="f">연 보험료 (원)<input type="number" inputmode="numeric" id="cFee" value="${esc(c.insFee??'')}"></label></div>
+  <div class="g2"><label class="f">긴급출동 전화<input type="tel" id="cTel" value="${esc(c.insTel||'')}" placeholder="보험증권에 있는 번호" autocomplete="off"></label><label class="f">정기검사 유효기간 만료일<input type="date" id="cInsp" value="${esc(c.inspEnd||'')}"></label></div>
+  <label class="chk"><input type="checkbox" id="cTax"${c.taxAlert!==false?' checked':''}>1월에 자동차세 연납 신청 알림</label>
+  <p class="note" style="margin:0 0 8px">보험 만기는 30일 전, 정기검사는 60일 전부터 요약 화면에 떠요. 검사 만료일은 <a href="https://www.car365.go.kr" target="_blank" rel="noopener">자동차365</a>에서 확인할 수 있어요.</p>
+  <div class="row"><button class="btn p" id="cSave" type="button">내 차 정보 저장</button></div></div>
   <h2>소모품 주기와 마지막 교체</h2><p class="note">주기는 일반적인 권장값이에요. 정비소 안내나 본인 기준에 맞게 고치세요. 0은 해당 기준 없음(둘 다 0이면 목록에서 숨김). 마지막 교체는 구매 전 이력(정비 명세서)을 알면 입력하고, 이후엔 정비 기록이 자동으로 우선해요.</p>
   <div class="card scroll ivt"><table><thead><tr><th>항목</th><th class="r">주기 km</th><th class="r">주기 개월</th><th class="r">마지막 km</th><th class="r">마지막 날짜</th></tr></thead><tbody>${ITEMS.map(([k,n])=>{const I=iv(k),b=c.base[k]||{};return`<tr data-k="${k}"><td>${esc(n)}</td><td class="r"><input type="number" inputmode="numeric" data-f="km" value="${I.km}" aria-label="${esc(n)} 주기 km"></td><td class="r"><input type="number" inputmode="numeric" data-f="mo" value="${I.mo}" aria-label="${esc(n)} 주기 개월"></td><td class="r"><input type="number" inputmode="numeric" data-f="bo" value="${esc(b.odo??'')}" aria-label="${esc(n)} 마지막 km"></td><td class="r"><input type="date" data-f="bd" value="${esc(b.date??'')}" style="width:150px" aria-label="${esc(n)} 마지막 날짜"></td></tr>`}).join('')}</tbody></table></div>
   <div class="row"><button class="btn p" id="ivSave" type="button">주기 저장</button></div>
   <h2>폰·맥 동기화 (GitHub)</h2><div class="card pad">
   <p class="note" style="margin-top:0">기록을 내 <b>비공개</b> GitHub 저장소의 파일 하나에 저장해서 기기끼리 맞춰요. 토큰은 이 기기에만 저장되고 GitHub 외에는 어디로도 보내지 않아요.</p>
   ${on?'':`<ol class="steps"><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>에서 Fine-grained token 생성</li><li>Repository access: <b>Only select repositories</b> → 데이터 저장소 하나만 선택</li><li>Permissions → Repository → <b>Contents: Read and write</b></li><li>만든 토큰과 저장소 이름을 아래에 넣기 (기기마다 한 번)</li></ol>`}
-  <div class="g2"><label class="f">GitHub 아이디(소유자)<input id="yOwner" value="${esc((SY.repo||'').split('/')[0]||'')}" placeholder="예: myname" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-  <label class="f">데이터 저장소 이름<input id="yName" value="${esc((SY.repo||'').split('/')[1]||'car-log-data')}" autocapitalize="off" autocorrect="off" spellcheck="false"></label></div>
-  <label class="f">토큰<input id="yTok" type="password" value="${esc(SY.token||'')}" placeholder="github_pat_…" autocomplete="off"></label>
+  <div class="g2"><label class="f">GitHub 아이디(소유자)<input id="yOwner" name="carlog-owner" value="${esc((SY.repo||'').split('/')[0]||'')}" placeholder="예: myname" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other"></label>
+  <label class="f">데이터 저장소 이름<input id="yName" name="carlog-repo" value="${esc((SY.repo||'').split('/')[1]||'car-log-data')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other"></label></div>
+  <label class="f">토큰<input id="yTok" name="carlog-key" type="text" class="masked" value="" placeholder="${on?'저장됨 · 바꿀 때만 새 토큰 입력':'github_pat_…'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other"></label>
   <p class="note${syncState==='err'?' bad':''}" id="yMsg" role="status">${on?esc(SY.last?'마지막 동기화: '+new Date(SY.last).toLocaleString('ko-KR'):'아직 동기화 전'):''}${syncState==='err'?' · '+esc(syncMsg):''}</p>
   <div class="row">${on?'<button class="btn d" id="yOff" type="button">이 기기 연결 해제</button><span style="flex:1"></span><button class="btn" id="yNow" type="button">지금 동기화</button>':''}<button class="btn p" id="ySave" type="button">${on?'연결 정보 저장':'연결하고 동기화'}</button></div></div>
   <h2>백업</h2><div class="card pad"><p class="note" style="margin-top:0">기록은 이 기기${on?'와 GitHub 저장소':''}에 저장돼요. 가끔 파일로도 백업해 두세요.</p>
@@ -311,7 +343,7 @@ function vSet(){
   <label class="f" style="margin-top:12px">백업 복원 — 파일을 고르거나 내용을 붙여넣기 (같은 기록은 덮어씀)<input type="file" id="bFile" accept=".json,application/json"><textarea id="bIn" placeholder='{"cfg":…,"recs":…}'></textarea></label><div class="row"><span class="note" id="bMsg" style="margin-right:auto"></span><button class="btn" id="bRes" type="button">복원하기</button></div></div>
   <p class="note">앱 버전 ${esc(APPV)}</p>`;
 }
-const APPV='1.2.1';
+const APPV='1.3.0';
 const V={home:vHome,log:vLog,maint:vMaint,stats:vStats,set:vSet};
 function render(force){
   head();for(const b of $('tabs').children)b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
@@ -429,13 +461,16 @@ window.addEventListener('online',schedule);
 /* ---------- 입력 폼 ---------- */
 function setType(t){ftype=t;for(const b of $('seg').children){b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)}$('fuelF').hidden=t!=='fuel';$('maintF').hidden=t!=='maint';$('etcF').hidden=t!=='etc';calc()}
 function chips(){$('fItems').innerHTML=ITEMS.map(([k,n])=>`<button type="button" data-k="${k}" class="${selItems.has(k)?'on':''}" aria-pressed="${selItems.has(k)}">${esc(n)}</button>`).join('')}
-function openF(r,preset){
+let renew=null;
+function openF(r,preset,opt){
   editId=r?r.id:null;costTouched=!!r;opener=document.activeElement;$('toast').classList.remove('on');$('fTitle').textContent=r?'기록 수정':'새 기록';$('fDel').hidden=!r;$('fErr').textContent='';
   const last=list().find(x=>x.type==='fuel'&&x.price);
   $('fDate').value=r?r.date:today();$('fOdo').value=r?.odo??'';$('fL').value=r?.liters??'';$('fP').value=r?(r.price??''):(last?.price??'');
   $('fFull').checked=r?!!r.full:true;$('fCost').value=r?.cost??'';$('fPlace').value=r?.place??'';$('fMemo').value=r?.memo??'';
   $('fCat').innerHTML=CATS.map(c=>`<option${r?.cat===c?' selected':''}>${c}</option>`).join('');
-  selItems=new Set(r?.items||(preset?[preset]:[]));chips();setType(r?r.type:preset?'maint':'fuel');
+  selItems=new Set(r?.items||(preset?[preset]:[]));chips();setType(r?r.type:preset?'maint':opt?'etc':'fuel');
+  renew=opt?.renew||null;
+  if(opt){$('fCat').value=opt.cat;if(opt.cost!=null){$('fCost').value=opt.cost;costTouched=true}$('fPlace').value=opt.place||'';$('fMemo').value=opt.memo||''}
   $('ov').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>(r?$('fCost'):$('fOdo')).focus({preventScroll:true}),50);
 }
 const closeF=()=>{$('ov').classList.remove('on');document.body.style.overflow='';const o=opener&&document.contains(opener)?opener:$('fab');o.focus({preventScroll:true})};
@@ -461,7 +496,10 @@ $('frm').addEventListener('submit',e=>{
   const old=editId?S.recs[editId]:null;
   const r={id:editId||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:ftype,date:d,odo:o,cost:C,place:$('fPlace').value.trim(),memo:$('fMemo').value.trim(),ts:old?.ts||Date.now()};
   if(ftype==='fuel'){r.liters=L;r.price=P;r.full=$('fFull').checked}else if(ftype==='maint')r.items=[...selItems];else r.cat=$('fCat').value;
-  setRec(r);closeF();toast(old?'수정했어요':'저장했어요',old?()=>setRec(old):()=>delRec(r.id));
+  setRec(r);closeF();
+  if(renew&&!old){const k=renew,prev=S.cfg,f=k==='ins'?'insEnd':'inspEnd',base=prev[f]&&prev[f]>d?prev[f]:d,next=addMo(base,k==='ins'?12:24);
+    setCfg({...prev,[f]:next});renew=null;toast(`저장했어요. ${k==='ins'?'보험 만기를':'검사 만료일을'} ${next}로 바꿨어요`,()=>{delRec(r.id);setCfg(prev)});return}
+  renew=null;toast(old?'수정했어요':'저장했어요',old?()=>setRec(old):()=>delRec(r.id));
 });
 $('fDel').onclick=()=>{const r=delRec(editId);closeF();if(r)toast('기록을 삭제했어요',()=>setRec(r))};
 $('fCancel').onclick=closeF;let downOv=false;$('ov').addEventListener('pointerdown',e=>{downOv=e.target.id==='ov'});$('ov').onclick=e=>{if(e.target.id==='ov'&&downOv)closeF();downOv=false};
@@ -489,12 +527,17 @@ function restore(text){
 $('view').addEventListener('click',e=>{
   const it=e.target.closest('.it');if(it)return openF(S.recs[it.dataset.id]);
   const mt=e.target.closest('.mt');if(mt)return openF(null,mt.dataset.k);
+  const ac=e.target.closest('[data-act]');if(ac){const k=ac.dataset.act,c=S.cfg;
+    if(k==='ins')openF(null,null,{cat:'보험',cost:c.insFee,place:c.insCo,memo:'보험 갱신',renew:'ins'});
+    if(k==='insp')openF(null,null,{cat:'검사',memo:'정기검사',renew:'insp'});
+    if(k==='tax')openF(null,null,{cat:'자동차세',memo:'자동차세 연납'});return}
   const id=e.target.id;
+  if(id==='cSave'){const fee=num($('cFee').value);setCfg({...S.cfg,plate:$('cPlate').value.trim(),insCo:$('cIns').value.trim(),insEnd:$('cInsEnd').value||null,insFee:fee!=null&&fee>=0?fee:null,insTel:$('cTel').value.trim(),inspEnd:$('cInsp').value||null,taxAlert:$('cTax').checked});render(true);toast('내 차 정보를 저장했어요')}
   if(id==='sSave'){const o=num($('sOdo').value);if(o!=null&&o<0)return toast('주행거리는 0 이상이어야 해요');setCfg({...S.cfg,name:$('sName').value.trim()||DEF.name,buyDate:$('sDate').value||null,buyOdo:o,buyPrice:num($('sPrice').value)});render(true);toast('차량 정보를 저장했어요')}
   if(id==='ivSave'){const ivs={},base={};for(const tr of document.querySelectorAll('.ivt tr[data-k]')){const k=tr.dataset.k,g=f=>tr.querySelector(`[data-f=${f}]`).value;const d=ITEMS.find(i=>i[0]===k);const a=Math.max(0,num(g('km'))??0),b=Math.max(0,num(g('mo'))??0);if(a!==d[2]||b!==d[3])ivs[k]={km:a,mo:b};let bo=num(g('bo'));if(bo!=null&&bo<0)bo=null;const bd=g('bd');if(bo!=null||bd)base[k]={odo:bo,date:bd||null}}setCfg({...S.cfg,iv:ivs,base});render(true);toast('소모품 주기를 저장했어요')}
   if(id==='ySave'){const clean=v=>v.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i,'').replace(/\/+$/,'').replace(/\.git$/,'');
     let o=clean($('yOwner').value),n=clean($('yName').value)||'car-log-data';if(o.includes('/'))[o,n]=o.split('/');
-    const repo=o+'/'+n,tok=$('yTok').value.trim();
+    const repo=o+'/'+n,tok=$('yTok').value.replace(/\s+/g,'')||SY.token||'';
     const bad=(m,f)=>{const y=$('yMsg');y.textContent=m;y.className='note bad';toast(m);if(f)$(f).focus()};
     if(!/^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(repo)||/(^|\/)\.+(\/|$)/.test(repo))return bad('GitHub 아이디와 저장소 이름을 확인해 주세요.','yOwner');
     if(!tok)return bad('토큰을 넣어 주세요.','yTok');
