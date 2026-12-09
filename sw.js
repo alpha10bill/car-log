@@ -1,6 +1,6 @@
 // 차계부 서비스 워커: 같은 출처 파일은 네트워크 우선(최신 반영) + 오프라인이면 캐시.
 // GitHub API 등 다른 출처 요청은 건드리지 않는다.
-const VERSION = 'carlog-v1.0.0';
+const VERSION = 'carlog-v1.0.1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

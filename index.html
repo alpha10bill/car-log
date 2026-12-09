@@ -50,7 +50,7 @@ h2{font-size:17px;margin:22px 0 10px;font-weight:600}h2:first-child{margin-top:0
 .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:4px}
 .mt.soon .bar i{background:var(--warn)}.mt.over .bar i{background:var(--bad)}
 .st{font-size:13px;white-space:nowrap;font-weight:600}.mt.ok .st{color:var(--ok)}.mt.soon .st{color:var(--warn)}.mt.over .st{color:var(--bad)}.mt.unk .st{color:var(--mut)}
-.note{font-size:13px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut)}.note.bad{color:var(--bad);font-weight:600;font-size:14px}
 .empty{padding:28px 16px;text-align:center;color:var(--mut)}
 .fab{position:fixed;right:max(5vw,16px);bottom:calc(20px + env(safe-area-inset-bottom));z-index:8;border:0;background:var(--pri);color:light-dark(#fff,#0f1114);font:600 16px/1 system-ui,-apple-system,sans-serif;padding:16px 22px;border-radius:28px;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer;min-height:52px}
 .ov{position:fixed;inset:0;z-index:20;background:rgba(10,12,16,.45);display:none;align-items:flex-end;justify-content:center}
@@ -296,16 +296,17 @@ function vSet(){
   <h2>폰·맥 동기화 (GitHub)</h2><div class="card pad">
   <p class="note" style="margin-top:0">기록을 내 <b>비공개</b> GitHub 저장소의 파일 하나에 저장해서 기기끼리 맞춰요. 토큰은 이 기기에만 저장되고 GitHub 외에는 어디로도 보내지 않아요.</p>
   ${on?'':`<ol class="steps"><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>에서 Fine-grained token 생성</li><li>Repository access: <b>Only select repositories</b> → 데이터 저장소 하나만 선택</li><li>Permissions → Repository → <b>Contents: Read and write</b></li><li>만든 토큰과 저장소 이름을 아래에 넣기 (기기마다 한 번)</li></ol>`}
-  <label class="f">데이터 저장소 (소유자/이름)<input id="yRepo" value="${esc(SY.repo||'')}" placeholder="예: myname/car-log-data" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <div class="g2"><label class="f">GitHub 아이디(소유자)<input id="yOwner" value="${esc((SY.repo||'').split('/')[0]||'')}" placeholder="예: myname" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <label class="f">데이터 저장소 이름<input id="yName" value="${esc((SY.repo||'').split('/')[1]||'car-log-data')}" autocapitalize="off" autocorrect="off" spellcheck="false"></label></div>
   <label class="f">토큰<input id="yTok" type="password" value="${esc(SY.token||'')}" placeholder="github_pat_…" autocomplete="off"></label>
-  <p class="note" id="yMsg">${on?esc(SY.last?'마지막 동기화: '+new Date(SY.last).toLocaleString('ko-KR'):'아직 동기화 전'):''}${syncState==='err'?' · '+esc(syncMsg):''}</p>
+  <p class="note${syncState==='err'?' bad':''}" id="yMsg" role="status">${on?esc(SY.last?'마지막 동기화: '+new Date(SY.last).toLocaleString('ko-KR'):'아직 동기화 전'):''}${syncState==='err'?' · '+esc(syncMsg):''}</p>
   <div class="row">${on?'<button class="btn d" id="yOff" type="button">이 기기 연결 해제</button><span style="flex:1"></span><button class="btn" id="yNow" type="button">지금 동기화</button>':''}<button class="btn p" id="ySave" type="button">${on?'연결 정보 저장':'연결하고 동기화'}</button></div></div>
   <h2>백업</h2><div class="card pad"><p class="note" style="margin-top:0">기록은 이 기기${on?'와 GitHub 저장소':''}에 저장돼요. 가끔 파일로도 백업해 두세요.</p>
   <div class="row" style="justify-content:flex-start"><button class="btn" id="bDl" type="button">CSV 파일 저장</button><button class="btn" id="bJdl" type="button">백업 파일 저장(JSON)</button><button class="btn" id="bCsv" type="button">CSV 복사</button><button class="btn" id="bJson" type="button">백업 복사</button></div>
   <label class="f" style="margin-top:12px">백업 복원 — 파일을 고르거나 내용을 붙여넣기 (같은 기록은 덮어씀)<input type="file" id="bFile" accept=".json,application/json"><textarea id="bIn" placeholder='{"cfg":…,"recs":…}'></textarea></label><div class="row"><span class="note" id="bMsg" style="margin-right:auto"></span><button class="btn" id="bRes" type="button">복원하기</button></div></div>
   <p class="note">앱 버전 ${esc(APPV)}</p>`;
 }
-const APPV='1.0.0';
+const APPV='1.0.1';
 const V={home:vHome,log:vLog,maint:vMaint,stats:vStats,set:vSet};
 function render(force){
   head();for(const b of $('tabs').children)b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
@@ -402,6 +403,7 @@ async function sync(){
   }finally{busy=false;if(again){again=false;schedule()}}
   return ok;
 }
+async function manual(){if(busy)return;toast('동기화 중…');const ok=await sync();toast(ok?'동기화했어요':(syncMsg||'동기화하지 못했어요'))}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule()});
 window.addEventListener('online',schedule);
 
@@ -453,7 +455,7 @@ $('tUndo').onclick=()=>{const u=undo;undo=null;$('toast').classList.remove('on')
 /* ---------- 화면 이벤트 ---------- */
 function go(v,push){if(!V[v])return;view=v;if(push&&location.hash.slice(1)!==v)history.pushState(null,'','#'+v);render(true);scrollTo({top:0})}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==view)go(b.dataset.v,true)};
-$('sync').onclick=()=>{if(SY.repo&&SY.token&&syncState!=='busy'){sync()}else if(view!=='set')go('set',true)};
+$('sync').onclick=()=>{if(SY.repo&&SY.token&&syncState!=='busy'){manual()}else if(view!=='set')go('set',true)};
 const fromLoc=()=>{const h=location.hash.slice(1)||'home';if(V[h]&&h!==view)go(h)};window.addEventListener('hashchange',fromLoc);window.addEventListener('popstate',fromLoc);
 function dl(name,text,type){const b=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 const backup=()=>JSON.stringify({app:'carlog',v:1,exported:new Date().toISOString(),cfg:S.cfg,cfgU:S.cfgU,recs:S.recs},null,1);
@@ -471,11 +473,15 @@ $('view').addEventListener('click',e=>{
   const id=e.target.id;
   if(id==='sSave'){const o=num($('sOdo').value);if(o!=null&&o<0)return toast('주행거리는 0 이상이어야 해요');setCfg({...S.cfg,name:$('sName').value.trim()||DEF.name,buyDate:$('sDate').value||null,buyOdo:o,buyPrice:num($('sPrice').value)});render(true);toast('차량 정보를 저장했어요')}
   if(id==='ivSave'){const ivs={},base={};for(const tr of document.querySelectorAll('.ivt tr[data-k]')){const k=tr.dataset.k,g=f=>tr.querySelector(`[data-f=${f}]`).value;const d=ITEMS.find(i=>i[0]===k);const a=Math.max(0,num(g('km'))??0),b=Math.max(0,num(g('mo'))??0);if(a!==d[2]||b!==d[3])ivs[k]={km:a,mo:b};let bo=num(g('bo'));if(bo!=null&&bo<0)bo=null;const bd=g('bd');if(bo!=null||bd)base[k]={odo:bo,date:bd||null}}setCfg({...S.cfg,iv:ivs,base});render(true);toast('소모품 주기를 저장했어요')}
-  if(id==='ySave'){const repo=$('yRepo').value.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i,'').replace(/\/+$/,'').replace(/\.git$/,''),tok=$('yTok').value.trim();
-    if(!/^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(repo)||/(^|\/)\.+(\/|$)/.test(repo)){$('yMsg').textContent='저장소는 「소유자/이름」 형식으로 넣어 주세요.';return}
-    if(!tok){$('yMsg').textContent='토큰을 넣어 주세요.';return}
-    SY={...SY,repo,token:tok};lsSet(LSY,SY);syncState='idle';render(true);sync()}
-  if(id==='yNow')sync();
+  if(id==='ySave'){const clean=v=>v.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i,'').replace(/\/+$/,'').replace(/\.git$/,'');
+    let o=clean($('yOwner').value),n=clean($('yName').value)||'car-log-data';if(o.includes('/'))[o,n]=o.split('/');
+    const repo=o+'/'+n,tok=$('yTok').value.trim();
+    const bad=(m,f)=>{const y=$('yMsg');y.textContent=m;y.className='note bad';toast(m);if(f)$(f).focus()};
+    if(!/^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(repo)||/(^|\/)\.+(\/|$)/.test(repo))return bad('GitHub 아이디와 저장소 이름을 확인해 주세요.','yOwner');
+    if(!tok)return bad('토큰을 넣어 주세요.','yTok');
+    if(!/^(github_pat_|ghp_)/.test(tok))return bad('토큰은 github_pat_ 로 시작해요. 다시 복사해 주세요.','yTok');
+    SY={...SY,repo,token:tok};lsSet(LSY,SY);syncState='idle';render(true);manual()}
+  if(id==='yNow')manual();
   if(id==='yOff'){SY={};lsSet(LSY,SY);syncState='off';render(true);toast('이 기기의 동기화 연결을 해제했어요. 기록은 그대로 남아 있어요.')}
   if(id==='bDl')dl('차계부-'+today()+'.csv','﻿'+csv(),'text/csv;charset=utf-8');
   if(id==='bJdl')dl('차계부-백업-'+today()+'.json',backup(),'application/json');
